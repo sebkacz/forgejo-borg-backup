@@ -78,7 +78,7 @@ curl -d "Forgejo was down for $FORGEJO_TIME seconds" \
 echo "Pruning local backups..."
 BORG_PRUNE=$(borg prune --list -s --keep-daily=7 --keep-weekly=4 --keep-monthly=6 2>&1)
 curl -d "$BORG_PRUNE" \
-  -H "t: Borg prune completed"
+  -H "t: Borg prune completed" \
   -H "p:2" \
   $NTFY
 
