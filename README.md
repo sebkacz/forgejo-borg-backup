@@ -16,7 +16,7 @@ Using these scripts assumes you have a few things already in place.
 
 This is not a step by step guide on how to set these systems and services up, but more what you should have prepared.
 
-My main Forgejo server runs Ubuntu, but my remote servers are running a minimal build of Debian to keep them lean.
+This script was originally designed to be used on Ubuntu, but has been updated to run on Debian (as all these systems are now on minimal Debian builds).
 
 
 | Application | Usage                                      | Server   |
