@@ -1,4 +1,6 @@
 #!/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+export PATH
 
 export BORG_REPO=/path/to/backup/forgejo
 export BORG_PASSPHRASE="my very secure passphrase"
