@@ -83,7 +83,7 @@ curl -d "$BORG_PRUNE" \
   $NTFY
 
 echo "Compacting repo..."
-BORG_COMPACT=$(borg compact 2>&1)
+BORG_COMPACT=$(borg compact --info 2>&1)
 curl -d "$BORG_COMPACT" \
   -H "t: Borg compact completed" \
   -H "p:2" \
