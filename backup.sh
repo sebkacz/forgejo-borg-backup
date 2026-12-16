@@ -83,36 +83,64 @@ curl -d "$BORG_PRUNE" \
   $NTFY
 
 echo "Compacting repo..."
-borg compact
+BORG_COMPACT=$(borg compact 2>&1)
+curl -d "$BORG_COMPACT" \
+  -H "t: Borg compact completed" \
+  -H "p:2" \
+  $NTFY
 
 # Copy this section for more remote servers
+
 echo "Syncing to <remote server name>"
-if rsync -az --delete "$BORG_REPO/" "$NODE1_USER@$NODE1_IP:$BORG_REPO/"; then
-  NODE1_STATUS="<remote server name> Sync: Success"
-else
+RSYNC_1=$(rsync -avz --delete --progress --timeout=30 "$BORG_REPO/" "$NODE1_USER@$NODE1_IP:$BORG_REPO/" 2>&1)
+if [[ $? -ne 0 ]]
+then
   NODE1_STATUS="<remote server name> Sync: Failed"
   FAILED=1
+else
+  NODE1_STATUS="<remote server name> Sync: Successful"
 fi
 
-# Add the copy status to the ntfy notification
-if [ -z "$FAILED" ]; then
+curl -d "$RSYNC_1" \
+  -H "t: <remote server name> rsync" \
+  -H "p:2" \
+  $NTFY
+
+#echo "Syncing to <remote server name>"
+#RSYNC_2=$(rsync -avz --delete --progress --timeout=30 "$BORG_REPO/" "$NODE2_USER@$NODE2_IP:$BORG_REPO/" 2>&1)
+#if [[ $? -ne 0 ]]
+#then
+#  NODE2_STATUS="<remote server name> Sync: Failed"
+#  FAILED=1
+#else
+#  NODE2_STATUS="<remote server name> Sync: Successful"
+#fi
+
+#curl -d "$RSYNC_2" \
+#  -H "t: <remote server name> rsync" \
+#  -H "p:2" \
+#  $NTFY
+
+# Relay the final status to ntfy
   curl -d "$NODE1_STATUS" \
+#  curl -d "$NODE1_STATUS | $NODE2_STATUS" \ 
+if [ -z "$FAILED" ]; then
   -H "t: Forgejo backup completed" \
   -H "ta:white_check_mark" \
   -H "p:3" \
-  $NTFY
 else
-  curl -d "$NODE1_STATUS" \
   -H "t: Forgejo backup finished with errors" \
   -H "ta:warning" \
   -H "p:4" \
-  $NTFY
 fi
+  $NTFY
 
 # Time how long it took for the backup to complete
 DONE=$(date +%s)
 COMPLETION_TIME=$(( $DONE - $FORGEJO_DOWN ))
 TIME=$(printf '%02dh:%02dm:%02ds\n' $((COMPLETION_TIME/3600)) $((COMPLETION_TIME%3600/60)) $((COMPLETION_TIME%60)))
+# delay by 5 seconds so the multi-notification glitch doesn't occour, and you can delete them
+sleep 5
 curl -d "Backup task took $TIME" \
--H "t: Backup completed" \
-$NTFY
+  -H "t: Backup completed" \
+  $NTFY
